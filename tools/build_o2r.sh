@@ -76,20 +76,30 @@ python3 "$ROOT/scenes/TestRoom/make_title_card.py" "$STAGE/testroom-title"
 #    triforce-percent repo does not ship; fill the gaps with procedural stand-ins the same way the Triforce
 #    Room and Fountain do. Dropping real PNGs into assets/scene/Ending/textures/ (and copying them here
 #    before the placeholder step wins) is the next step when the real textures are available.
-mkdir -p "$ROOT/scenes/Ending/textures"
-if [ -d "$ROOT/assets/scene/Ending/textures" ]; then
-    cp -f "$ROOT/assets/scene/Ending/textures/"*.png "$ROOT/scenes/Ending/textures/" 2>/dev/null || true
+#
+#    OPT-IN: gated behind TRIFOOL_EXPORT_ENDING=1 while Ending.blend has a Fast64 rendermode-preset
+#    material that the HM64 exporter rejects ("For a rendermode preset, only two fields should be
+#    used.", see PR #120). Set the env var once the .blend's materials are fixed, and the Ending
+#    resource will start shipping in the archive — Ending.cpp:56 already drives FinaleCS on entry
+#    to SCENE_SYOTES2, so no C++ change is needed to light it up.
+ENDING_STAGE=""
+if [ "${TRIFOOL_EXPORT_ENDING:-0}" = "1" ]; then
+    mkdir -p "$ROOT/scenes/Ending/textures"
+    if [ -d "$ROOT/assets/scene/Ending/textures" ]; then
+        cp -f "$ROOT/assets/scene/Ending/textures/"*.png "$ROOT/scenes/Ending/textures/" 2>/dev/null || true
+    fi
+    python3 "$ROOT/scenes/ending/make_placeholder_textures.py" "$ROOT/scenes/Ending/textures"
+    "$PY" "$ROOT/scenes/ending/export_ending.py" \
+        --blend "$ROOT/scenes/Ending/Ending.blend" \
+        --fast64 "$TP/addons" \
+        --soh-include "$TP/Shipwright/soh" \
+        --out "$STAGE/ending-scene"
+    ENDING_STAGE="$STAGE/ending-scene"
 fi
-python3 "$ROOT/scenes/ending/make_placeholder_textures.py" "$ROOT/scenes/Ending/textures"
-"$PY" "$ROOT/scenes/ending/export_ending.py" \
-    --blend "$ROOT/scenes/Ending/Ending.blend" \
-    --fast64 "$TP/addons" \
-    --soh-include "$TP/Shipwright/soh" \
-    --out "$STAGE/ending-scene"
 
 # 6. One archive for SoH's mods folder.
 python3 "$ROOT/tools/pack_o2r.py" "$ROOT/build/TrifoolPercent.o2r" \
     "$STAGE/scene" "$STAGE/title" "$STAGE/torch-out/TrifoolPercent-objects.o2r" \
     "$STAGE/fountain-scene" "$STAGE/fountain-title" \
     "$STAGE/testroom-scene" "$STAGE/testroom-title" \
-    "$STAGE/ending-scene"
+    ${ENDING_STAGE:+"$ENDING_STAGE"}
