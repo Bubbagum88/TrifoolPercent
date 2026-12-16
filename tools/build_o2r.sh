@@ -70,8 +70,19 @@ python3 "$ROOT/scenes/unicorn_fountain/make_title_card.py" "$STAGE/fountain-titl
     --out "$STAGE/testroom-scene"
 python3 "$ROOT/scenes/TestRoom/make_title_card.py" "$STAGE/testroom-title"
 
-# 5. One archive for SoH's mods folder.
+# 5. Ending scene, in the unused Syotes2 debug slot. The .blend lives in-repo (scenes/Ending/Ending.blend),
+#    not under the Triforce% clone, because Triforce% ships it as part of the goddess finale rather than as
+#    an iterable scene source. No texture mirror exists yet; if Fast64 complains on CI, mirror the images
+#    into assets/scene/Ending/textures/ and add a placeholder step here like the other scenes.
+"$PY" "$ROOT/scenes/ending/export_ending.py" \
+    --blend "$ROOT/scenes/Ending/Ending.blend" \
+    --fast64 "$TP/addons" \
+    --soh-include "$TP/Shipwright/soh" \
+    --out "$STAGE/ending-scene"
+
+# 6. One archive for SoH's mods folder.
 python3 "$ROOT/tools/pack_o2r.py" "$ROOT/build/TrifoolPercent.o2r" \
     "$STAGE/scene" "$STAGE/title" "$STAGE/torch-out/TrifoolPercent-objects.o2r" \
     "$STAGE/fountain-scene" "$STAGE/fountain-title" \
-    "$STAGE/testroom-scene" "$STAGE/testroom-title"
+    "$STAGE/testroom-scene" "$STAGE/testroom-title" \
+    "$STAGE/ending-scene"
