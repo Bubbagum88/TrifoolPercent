@@ -10,3 +10,9 @@ __pycache__/
 
 # Research/reference materials (third-party content, kept locally only)
 /reference material/
+
+# Placeholder textures generated into scenes/Ending/textures/ by the o2r build.
+# (The .blend lives in-repo, so Blender reads textures from the folder next to it.
+# Real PNGs can live in assets/scene/Ending/textures/ and are copied in before the
+# placeholder step — see tools/build_o2r.sh step 5.)
+/scenes/Ending/textures/

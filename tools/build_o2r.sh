@@ -71,9 +71,16 @@ python3 "$ROOT/scenes/unicorn_fountain/make_title_card.py" "$STAGE/fountain-titl
 python3 "$ROOT/scenes/TestRoom/make_title_card.py" "$STAGE/testroom-title"
 
 # 5. Ending scene, in the unused Syotes2 debug slot. The .blend lives in-repo (scenes/Ending/Ending.blend),
-#    not under the Triforce% clone, because Triforce% ships it as part of the goddess finale rather than as
-#    an iterable scene source. No texture mirror exists yet; if Fast64 complains on CI, mirror the images
-#    into assets/scene/Ending/textures/ and add a placeholder step here like the other scenes.
+#    not under the Triforce% clone, because Triforce% ships it as part of the goddess finale rather than
+#    as an iterable scene source. Ending.blend references ~22 textures under //textures/ that the
+#    triforce-percent repo does not ship; fill the gaps with procedural stand-ins the same way the Triforce
+#    Room and Fountain do. Dropping real PNGs into assets/scene/Ending/textures/ (and copying them here
+#    before the placeholder step wins) is the next step when the real textures are available.
+mkdir -p "$ROOT/scenes/Ending/textures"
+if [ -d "$ROOT/assets/scene/Ending/textures" ]; then
+    cp -f "$ROOT/assets/scene/Ending/textures/"*.png "$ROOT/scenes/Ending/textures/" 2>/dev/null || true
+fi
+python3 "$ROOT/scenes/ending/make_placeholder_textures.py" "$ROOT/scenes/Ending/textures"
 "$PY" "$ROOT/scenes/ending/export_ending.py" \
     --blend "$ROOT/scenes/Ending/Ending.blend" \
     --fast64 "$TP/addons" \
