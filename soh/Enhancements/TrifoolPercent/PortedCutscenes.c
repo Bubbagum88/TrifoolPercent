@@ -296,9 +296,16 @@ CutsceneData gTrifoolBossRunningManOutroCS[] = {
 };
 
 // From actors/WSRCutscene/tokinoma_cs.c
+//
+// Changes from the original, to make it runnable on stock SoH without the rest of Triforce%:
+// - CS_TERMINATOR(82, 225, 226) is removed. Triforce% patched statics/scene.c's terminator-switch
+//   so case 82 warped to its Chamber-of-Sages scene; in vanilla SoH case 82 warps somewhere else
+//   entirely (Death Mountain Trail), which would dump Link into the wrong scene mid-cutscene.
+//   SacredRealmChain.cpp's LeaveTempleOfTimeAtWSRCutsceneEnd picks the frame back up and warps
+//   to ENTR_CHAMBER_OF_THE_SAGES_0 instead (same shape as TriforceRoomCs.c dropping terminator 81).
+// - The entry count in CS_BEGIN_CUTSCENE drops from 6 to 5 to match the removed entry.
 CutsceneData gTrifoolWarpToSacredRealmCS[] = {
-	CS_BEGIN_CUTSCENE(6, 280),
-	CS_TERMINATOR(82, 225, 226),
+	CS_BEGIN_CUTSCENE(5, 280),
 	CS_SCENE_TRANS_FX(1, 185, 230),
 	CS_MISC_LIST(1),
 		CS_MISC(10, 90, 91, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
