@@ -74,7 +74,7 @@ static void TfTriforcePiece_SetPos(TfTriforcePiece* this, f32 x, f32 y, f32 z) {
     this->actor.world.pos.x = x;
     this->actor.world.pos.y = y;
     this->actor.world.pos.z = z;
-    if (this->actor.params == TRIFOOL_TRIFORCE_POWER) {
+    if (this->actor.params == TRIFORCE_POWER) {
         this->light.params.point.x = (s16)x;
         this->light.params.point.y = (s16)y - 12;
         this->light.params.point.z = (s16)z + 4;
@@ -103,7 +103,7 @@ void TfTriforcePiece_Init(Actor* thisx, PlayState* play) {
 
     this->theEndMode = this->actor.params >> 2;
     this->actor.params &= 3;
-    if (this->actor.params == TRIFOOL_TRIFORCE_POWER) {
+    if (this->actor.params == TRIFORCE_POWER) {
         Lights_PointNoGlowSetInfo(&this->light, 0, 0, 0, TFCOLOR_R, TFCOLOR_G, TFCOLOR_B, 2000);
         this->lightNode = LightContext_InsertLight(play, &play->lightCtx, &this->light);
     }
@@ -115,7 +115,7 @@ void TfTriforcePiece_Init(Actor* thisx, PlayState* play) {
 void TfTriforcePiece_Destroy(Actor* thisx, PlayState* play) {
     TfTriforcePiece* this = (TfTriforcePiece*)thisx;
 
-    if (this->actor.params == TRIFOOL_TRIFORCE_POWER) {
+    if (this->actor.params == TRIFORCE_POWER) {
         LightContext_RemoveLight(play, &play->lightCtx, this->lightNode);
     }
 }
@@ -136,7 +136,7 @@ void TfTriforcePiece_Update(Actor* thisx, PlayState* play) {
 
     variable = this->actor.params;
     if (variable >= 3) {
-        variable = TRIFOOL_TRIFORCE_POWER;
+        variable = TRIFORCE_POWER;
     }
     state = this->state;
     frame = this->frame;
@@ -160,10 +160,10 @@ void TfTriforcePiece_Update(Actor* thisx, PlayState* play) {
     if (this->theEndMode) {
         z = lastZ = 0.0f;
     }
-    if (variable == TRIFOOL_TRIFORCE_COURAGE) {
+    if (variable == TRIFORCE_COURAGE) {
         lastX = -lastX;
         x = -x;
-    } else if (variable == TRIFOOL_TRIFORCE_POWER) {
+    } else if (variable == TRIFORCE_POWER) {
         lastX = 0.0f;
         x = 0.0f;
         lastY = (f32)sStatesHighPieceY[state];
@@ -194,7 +194,7 @@ void TfTriforcePiece_Update(Actor* thisx, PlayState* play) {
     }
     TfTriforcePiece_SetPos(this, x, y, z);
     Actor_SetScale(&this->actor, s * 2.5f * (1.0f / 128.0f));
-    if (variable == TRIFOOL_TRIFORCE_POWER) {
+    if (variable == TRIFORCE_POWER) {
         this->light.params.point.radius = (s16)brightness << 4;
     }
 
