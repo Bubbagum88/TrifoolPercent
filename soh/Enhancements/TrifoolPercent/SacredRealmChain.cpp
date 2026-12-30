@@ -41,15 +41,18 @@ extern "C" {
 #include "macros.h"
 #include "functions.h"
 #include "variables.h"
+#include "z64save.h"
 extern PlayState* gPlayState;
 extern SaveContext gSaveContext;
 }
 
 #define CVAR_SACRED_REALM_CHAIN_VALUE CVarGetInteger(CVAR_TRIFOOL_SACRED_REALM_CHAIN, 0)
 
-// Vanilla OoT scene id for kenjyanoma (Chamber of the Sages). Not yet aliased to a
-// SCENE_* constant in the files vendored under soh/Enhancements/TrifoolPercent/.
-static constexpr s32 kSceneChamberOfSages = 0x43;
+// Frame at which the stripped CS_TERMINATOR(82, 225, 226) in gTrifoolWarpToSacredRealmCS
+// would have transitioned to Chamber of the Sages. We fire the C-side warp at the same
+// frame (same shape as TriforceRoomCs.c dropping its terminator 81 in favour of
+// LeaveTriforceRoomAtCutsceneEnd at TRIFOOL_TRIFORCE_ROOM_CS_EXIT_FRAME).
+#define TRIFOOL_WSR_CS_EXIT_FRAME 225
 
 // Rough frame budget before the Chamber-of-Sages cutscene would hand off to the next
 // scene. Pulled from the plan's §3.3 note that the cutscene is the chamber's main
@@ -57,27 +60,64 @@ static constexpr s32 kSceneChamberOfSages = 0x43;
 // is in the repo and we can read CS_END from the generated cutscene data.
 #define SACRED_REALM_CS_EXIT_FRAME 300
 
+// One-shot latch for the WSR trigger. Cleared whenever Link leaves Temple of Time so a
+// subsequent re-entry can re-fire (e.g. after dev-warping out and back in).
+static bool sWSRFiredThisVisit = false;
+
 static bool IsChamberOfSages() {
-    return gPlayState != nullptr && gPlayState->sceneNum == kSceneChamberOfSages;
+    return gPlayState != nullptr && gPlayState->sceneNum == SCENE_CHAMBER_OF_THE_SAGES;
 }
 
 static bool IsTempleOfTime() {
     return gPlayState != nullptr && gPlayState->sceneNum == SCENE_TEMPLE_OF_TIME;
 }
 
-// Phase B §B.3: WSRCutscene actor spawn hook. Dormant until the actor file lands.
-// Reads the Long-of-Time flag as the trigger key -- upstream fires on OnOcarinaSongAction
-// for the custom song, which calls TrifoolBeat_GrantLearnedLongOfTime first.
+// Phase B §B.3: Warp-to-Sacred-Realm trigger. Upstream Triforce% wired this through a
+// WSRCutscene actor spawned at Temple of Time's Master Sword pedestal, whose init fires
+// cutsceneTrigger when Link is standing on the pedestal with the sword pulled. Rather
+// than porting the actor we watch for the same conditions here and set csCtx.segment
+// directly -- the vendored gTrifoolWarpToSacredRealmCS is self-contained now that its
+// vanilla-destination terminator has been stripped.
+//
+// Trigger conditions (all must be true):
+//   * scene is Temple of Time
+//   * Master Sword has been pulled (EVENTCHKINF_PULLED_MASTER_SWORD_FROM_PEDESTAL)
+//   * no cutscene is currently running
+//   * no transition is in flight
+//   * we haven't already fired this scene visit
 static void TriggerWarpToSacredRealm() {
+    if (!IsTempleOfTime() || sWSRFiredThisVisit) {
+        return;
+    }
+    if (!GET_EVENTCHKINF(EVENTCHKINF_PULLED_MASTER_SWORD_FROM_PEDESTAL)) {
+        return;
+    }
+    CutsceneContext* csCtx = &gPlayState->csCtx;
+    if (csCtx->state != CS_STATE_IDLE || gSaveContext.cutsceneTrigger != 0 ||
+        gPlayState->transitionTrigger != TRANS_TRIGGER_OFF) {
+        return;
+    }
+    csCtx->segment = gTrifoolWarpToSacredRealmCS;
+    gSaveContext.cutsceneTrigger = 1;
+    sWSRFiredThisVisit = true;
+}
+
+// Replaces the stripped CS_TERMINATOR(82). Fires at TRIFOOL_WSR_CS_EXIT_FRAME to warp Link
+// from Temple of Time to Chamber of the Sages (same scene handoff Triforce% baked in).
+// Shape mirrors LeaveTriforceRoomAtCutsceneEnd.
+static void LeaveTempleOfTimeAtWSRCutsceneEnd() {
     if (!IsTempleOfTime()) {
         return;
     }
-    if (!TrifoolBeat_HasLearnedLongOfTime()) {
+    CutsceneContext* csCtx = &gPlayState->csCtx;
+    if (csCtx->state == CS_STATE_IDLE || csCtx->segment != gTrifoolWarpToSacredRealmCS ||
+        csCtx->frames < TRIFOOL_WSR_CS_EXIT_FRAME ||
+        gPlayState->transitionTrigger != TRANS_TRIGGER_OFF) {
         return;
     }
-    // Scaffold-only: real spawn calls Actor_Spawn for the WSRCutscene actor once it is
-    // registered in ActorDB. Leaving this empty is intentional -- firing cutsceneTrigger
-    // here without the actor's segment set would crash Cutscene_SetSegment.
+    gPlayState->nextEntranceIndex = ENTR_CHAMBER_OF_THE_SAGES_0;
+    gPlayState->transitionTrigger = TRANS_TRIGGER_START;
+    gPlayState->transitionType = TRANS_TYPE_FADE_WHITE;
 }
 
 // Phase B §B.6: Chamber-of-Sages exit reroute. When the chamber's cutscene has run its
@@ -104,20 +144,26 @@ static void LeaveChamberOfSagesAtCutsceneEnd() {
 // Phase B TrifoolPercent Chamber-of-Sages cutscene is vendored (docs/cutscene-plan.md §4),
 // entering the chamber would otherwise play whichever vanilla medallion CS the scene
 // layer selected. Clear csCtx.segment and the trigger on scene init so the chamber loads
-// quietly.
-static void SuppressVanillaChamberOfSagesCutscene(int16_t sceneNum) {
-    if (gPlayState == nullptr || sceneNum != kSceneChamberOfSages) {
+// quietly. Also clears the WSR per-visit latch when Link leaves Temple of Time.
+static void SacredRealmChainOnSceneInit(int16_t sceneNum) {
+    if (gPlayState == nullptr) {
         return;
     }
-    gPlayState->csCtx.segment = nullptr;
-    gPlayState->csCtx.state = CS_STATE_IDLE;
-    gSaveContext.cutsceneTrigger = 0;
+    if (sceneNum != SCENE_TEMPLE_OF_TIME) {
+        sWSRFiredThisVisit = false;
+    }
+    if (sceneNum == SCENE_CHAMBER_OF_THE_SAGES) {
+        gPlayState->csCtx.segment = nullptr;
+        gPlayState->csCtx.state = CS_STATE_IDLE;
+        gSaveContext.cutsceneTrigger = 0;
+    }
 }
 
 static void RegisterTrifoolSacredRealmChain() {
     GameInteractor::Instance->RegisterGameHook<GameInteractor::OnSceneInit>(
-        SuppressVanillaChamberOfSagesCutscene);
-    COND_HOOK(OnSceneSpawnActors, CVAR_SACRED_REALM_CHAIN_VALUE, TriggerWarpToSacredRealm);
+        SacredRealmChainOnSceneInit);
+    COND_HOOK(OnPlayerUpdate, CVAR_SACRED_REALM_CHAIN_VALUE, TriggerWarpToSacredRealm);
+    COND_HOOK(OnPlayerUpdate, CVAR_SACRED_REALM_CHAIN_VALUE, LeaveTempleOfTimeAtWSRCutsceneEnd);
     COND_HOOK(OnPlayerUpdate, CVAR_SACRED_REALM_CHAIN_VALUE, LeaveChamberOfSagesAtCutsceneEnd);
 }
 
@@ -132,13 +178,14 @@ extern std::shared_ptr<SohMenu> mSohMenu;
 
 void TrifoolMenu::RegisterSacredRealmChainWidget() {
     WidgetPath path = { "TrifoolPercent", "Cutscenes", SECTION_COLUMN_1 };
-    SohGui::mSohMenu->AddWidget(path, "Sacred Realm chain (scaffold)", WIDGET_CVAR_CHECKBOX)
+    SohGui::mSohMenu->AddWidget(path, "Sacred Realm chain", WIDGET_CVAR_CHECKBOX)
         .CVar(CVAR_TRIFOOL_SACRED_REALM_CHAIN)
         .Options(UIWidgets::CheckboxOptions().DefaultValue(false).Tooltip(
-            "Phase B scaffold: Temple-of-Time -> Chamber-of-Sages -> Triforce-Room reroute. "
-            "Dormant until the Chamber-of-Sages scene (ChamberOfSages.blend) and WSRCutscene "
-            "actor land. Toggling this on today just arms the Chamber-exit -> Triforce-Room "
-            "warp; vanilla kenjyanoma visits will fade to the Triforce Room after "
-            "~300 cutscene frames once this is on."));
+            "Phase B: Temple-of-Time -> Chamber-of-Sages -> Triforce-Room reroute. "
+            "When on: entering Temple of Time with the Master Sword pulled plays the "
+            "TrifoolPercent Warp-to-Sacred-Realm cutscene and warps to kenjyanoma; the "
+            "chamber (silent today, no cutscene vendored yet) then fades to the Triforce "
+            "Room after ~300 frames. Default off because the chamber geometry is still a "
+            "vanilla placeholder."));
 }
 
