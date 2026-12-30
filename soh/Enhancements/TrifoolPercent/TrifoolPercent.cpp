@@ -131,9 +131,9 @@ static void SpawnTriforceRoom() {
     if (CVarGetInteger(CVAR_TRIFOOL_TRIFORCE_ACTORS, 0) != 0) {
         Actor_Spawn(actorCtx, gPlayState, sTriforceChestId, 0.0f, 0.0f, 0.0f, 0, 0, 0, 0);
         Actor_Spawn(actorCtx, gPlayState, sTriforceLightId, 0.0f, 0.0f, 0.0f, 0, 0, 0, 0);
-        Actor_Spawn(actorCtx, gPlayState, sTriforcePieceId, 0.0f, 0.0f, 0.0f, 0, 0, 0, TRIFOOL_TRIFORCE_POWER);
-        Actor_Spawn(actorCtx, gPlayState, sTriforcePieceId, 0.0f, 0.0f, 0.0f, 0, 0, 0, TRIFOOL_TRIFORCE_WISDOM);
-        Actor_Spawn(actorCtx, gPlayState, sTriforcePieceId, 0.0f, 0.0f, 0.0f, 0, 0, 0, TRIFOOL_TRIFORCE_COURAGE);
+        Actor_Spawn(actorCtx, gPlayState, sTriforcePieceId, 0.0f, 0.0f, 0.0f, 0, 0, 0, TRIFORCE_POWER);
+        Actor_Spawn(actorCtx, gPlayState, sTriforcePieceId, 0.0f, 0.0f, 0.0f, 0, 0, 0, TRIFORCE_WISDOM);
+        Actor_Spawn(actorCtx, gPlayState, sTriforcePieceId, 0.0f, 0.0f, 0.0f, 0, 0, 0, TRIFORCE_COURAGE);
     }
 
     // Debug scenes have no place name, so the room brings its own title card (built by make_title_card.py).

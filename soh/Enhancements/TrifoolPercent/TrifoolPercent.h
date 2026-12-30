@@ -151,9 +151,9 @@ extern CutsceneData gTrifoolCastleFlyover[];                     // Phase G - st
 
 // TriforcePiece params: which piece, plus "the end" mode in bits 2+ (used by the Ending scene, not the room).
 typedef enum {
-    TRIFOOL_TRIFORCE_POWER = 0,
-    TRIFOOL_TRIFORCE_WISDOM = 1,
-    TRIFOOL_TRIFORCE_COURAGE = 2,
+    TRIFORCE_POWER = 0,
+    TRIFORCE_WISDOM = 1,
+    TRIFORCE_COURAGE = 2,
 } TrifoolTriforcePieceType;
 
 typedef struct {
