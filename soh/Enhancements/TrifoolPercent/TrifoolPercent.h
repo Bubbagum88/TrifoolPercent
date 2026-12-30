@@ -223,7 +223,7 @@ void TrifoolSpawnUnusedFlame(float x, float y, float z);
 
 // Beta Kokiri (Beat 1.1). Uses the same body+head combo upstream Triforce% wires
 // (object_oE4 skeleton, object_oE9 head DL, object_oE_anime standing anim); the variant
-// table is scaffolded in Beat1KeyOfCourage.cpp for later expansion.
+// table is scaffolded in Beat1_1KeyOfCourage.cpp for later expansion.
 typedef struct {
     Actor actor;
     SkelAnime skelAnime;
