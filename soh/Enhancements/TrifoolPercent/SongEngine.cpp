@@ -292,7 +292,7 @@ static void RegisterTrifoolSongEngine() {
         [](int32_t fileNum) { TrifoolSongEngine_ResetHistory(); });
     // Avoid carrying a half-played window across scene boundaries (e.g. song pause,
     // area transition). OnSceneSpawnActors is the per-scene entry hook used elsewhere
-    // in this module (see Beat1KeyOfCourage.cpp).
+    // in this module (see Beat1_1KeyOfCourage.cpp).
     GameInteractor::Instance->RegisterGameHook<GameInteractor::OnSceneSpawnActors>(
         []() { TrifoolSongEngine_ResetHistory(); });
 }
