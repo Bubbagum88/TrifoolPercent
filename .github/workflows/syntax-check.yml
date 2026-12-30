@@ -109,7 +109,10 @@ jobs:
 
           # Defines Shipwright's soh target uses; without F3DEX_GBI_2 the gbi.h
           # macros stay undefined and vanilla-OoT actor .c files won't parse.
-          DEFS=(-DF3DEX_GBI_2 -D_LANGUAGE_C)
+          # LOG_LEVEL_GAME_PRINTS / SPDLOG_ACTIVE_LEVEL come from Shipwright's CMake
+          # (-DLOG_LEVEL_GAME_PRINTS=${SPDLOG_LEVEL_*}); without them osSyncPrintf
+          # in functions.h expands to a bare LOG_LEVEL_GAME_PRINTS identifier.
+          DEFS=(-DF3DEX_GBI_2 -D_LANGUAGE_C -DLOG_LEVEL_GAME_PRINTS=4 -DSPDLOG_ACTIVE_LEVEL=0)
 
           # Shipwright's cvar_prefixes.h expects CVAR_PREFIX_* macros from CMake
           # (target_compile_definitions). For syntax-check their string values
