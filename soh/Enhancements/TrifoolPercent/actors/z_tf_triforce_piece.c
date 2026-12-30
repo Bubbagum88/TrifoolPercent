@@ -241,11 +241,18 @@ void TfTriforcePiece_Update(Actor* thisx, PlayState* play) {
     }
 }
 
+extern Gfx* ResourceMgr_LoadGfxByName(const char* path);
+
 void TfTriforcePiece_Draw(Actor* thisx, PlayState* play) {
     TfTriforcePiece* this = (TfTriforcePiece*)thisx;
 
     if (this->state == STATE_START || this->state == STATE_DISAP) {
         return;
     }
-    Gfx_DrawDListOpa(play, (Gfx*)gTrifoolTriforcePieceDL);
+    Gfx* dl = ResourceMgr_LoadGfxByName(gTrifoolTriforcePieceDL);
+    if (dl == NULL) {
+        osSyncPrintf("[TrifoolPercent] Triforce piece DL missing: %s\n", gTrifoolTriforcePieceDL);
+        return;
+    }
+    Gfx_DrawDListOpa(play, dl);
 }
