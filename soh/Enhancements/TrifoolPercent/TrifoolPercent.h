@@ -135,7 +135,7 @@ extern CutsceneData gTrifoolUnicornFountainEntryCs[];
 extern CutsceneData gTrifoolNabooruPanAwayCS[];                  // Phase D - gerudoway
 extern CutsceneData gTrifoolNabooruSecondHalfCS[];               // Phase D - gerudoway (Long of Time teach)
 extern CutsceneData gTrifoolNbColossusCS[];                      // Phase D - spot11 pan to Nabooru
-extern CutsceneData gTrifoolspot04cspatch[];                     // Phase D - spot04 CS append (no CS_BEGIN - splice shape)
+extern CutsceneData gTrifoolspot04cspatch[];                     // Phase D - spot04 CS, wrapped standalone (inert until Phase D trigger lands)
 extern CutsceneData gTrifoolBossRunningManIntroCS[];             // Phase E - Running Man intro
 extern CutsceneData gTrifoolBossRunningManOutroCS[];             // Phase E - Running Man outro (Sages' Charm)
 extern CutsceneData gTrifoolWarpToSacredRealmCS[];               // Phase B - tokinoma -> Sacred Realm warp

@@ -218,8 +218,21 @@ CutsceneData gTrifoolNbColossusCS[] = {
 };
 
 // From scenes/spot04/spot04cspatch.c
+//
+// Upstream this is a splice fragment — Triforce% appended it to the vanilla Kokiri Forest (spot04)
+// cutscene and chained it via a terminator-switch patch. SoH can't patch that switch at runtime, so
+// handing this array as-is to Cutscene_SetSegment would parse garbage (no CS_BEGIN_CUTSCENE header).
+//
+// Wrap it as a self-contained CS so a future C-side trigger can fire it directly. Dropped the
+// CS_TERMINATOR(0x5A, …) entry: case 0x5A maps to a vanilla destination (Lon Lon Ranch family), which
+// is the same foot-gun TriforceRoomCs.c flags. The C-side handler that triggers this will decide the
+// exit itself, following the TrifoolPercent.cpp:155 pattern. End frame 201 matches the upstream
+// terminator's end frame so textbox 0x0F61 (shown 106-180) has time to finish.
+//
+// Still inert: no csCtx.segment = gTrifoolspot04cspatch line exists yet. Light it up once a trigger
+// phase lands (see research/cutscene-port-status-2026-12-13.md §3, spot04 row).
 CutsceneData gTrifoolspot04cspatch[] = {
-	CS_TERMINATOR(0x5A, 200, 201),
+	CS_BEGIN_CUTSCENE(1, 201),
 	CS_TEXT_LIST(2),
 		CS_TEXT_DISPLAY_TEXTBOX(0x0F60, 26, 100, 0x0000, 0x0000, 0x0000),
 		CS_TEXT_DISPLAY_TEXTBOX(0x0F61, 106, 180, 0x0000, 0x0000, 0x0000),
