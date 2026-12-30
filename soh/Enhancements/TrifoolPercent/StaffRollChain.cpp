@@ -69,8 +69,11 @@ extern SaveContext gSaveContext;
 //   spot15 = Hyrule Castle         (vanilla scene 0x5F)
 
 struct StaffRollLink {
-    s32 sceneId;      // scene we're in and watching for cutscene end
-    s32 nextEntrance; // vanilla "entry 0" of the next scene in the chain
+    s32 sceneId;             // scene we're in and watching for cutscene end
+    s32 nextEntrance;        // vanilla "entry 0" of the next scene in the chain
+    CutsceneData* flyover;   // ported Triforce% flyover CS to play on scene-enter (option (b) from
+                             // research/cutscene-port-status-2026-12-13.md §3). Each array lives in
+                             // PortedCutscenes.c and is dormant until the chain CVar is on.
     const char* label;
 };
 
@@ -81,19 +84,24 @@ struct StaffRollLink {
 // ENTR_* aliases happen to be in scope -- a follow-up slice swaps each for its ENTR_*
 // name once the chain is wire-tested.
 static const StaffRollLink kStaffRollChain[] = {
-    { 0x51,                0x04FD,         "spot00 -> spot16 (DMT)"             },
-    { 0x60,                0x0129,         "spot16 -> spot09 (Gerudo Valley)"   },
-    { 0x5A,                0x0000,         "spot09 -> ydan (Deku Tree)"         },
-    { 0x00,                0x0088,         "ydan -> spot08 (Zora's Fountain)"   },
-    { 0x59,                0x00EA,         "spot08 -> spot03 (Zora's River)"    },
-    { 0x54,                0x00EE,         "spot03 -> spot04 (Kokiri Forest)"   },
-    { SCENE_KOKIRI_FOREST, 0x0157,         "spot04 -> spot20 (Lon Lon Ranch)"   },
-    { 0x63,                0x0130,         "spot20 -> spot13 (Haunted Waste)"   },
-    { 0x5D,                0x0138,         "spot13 -> spot15 (Hyrule Castle)"   },
+    { 0x51,                0x04FD,         gTrifoolHyruleFieldFlyover,            "spot00 -> spot16 (DMT)"             },
+    { 0x60,                0x0129,         gTrifoolDeathMountainTrailStaffRollCS, "spot16 -> spot09 (Gerudo Valley)"   },
+    { 0x5A,                0x0000,         gTrifoolGerudoValleyFlyover,           "spot09 -> ydan (Deku Tree)"         },
+    { 0x00,                0x0088,         gTrifoolDekuTreeFlyover,               "ydan -> spot08 (Zora's Fountain)"   },
+    { 0x59,                0x00EA,         gTrifoolZoraFountainFlyover,           "spot08 -> spot03 (Zora's River)"    },
+    { 0x54,                0x00EE,         gTrifoolZoraRiverFlyover,              "spot03 -> spot04 (Kokiri Forest)"   },
+    // spot04's upstream staff-roll contribution is a two-textbox splice, not a flyover.
+    // The ported gTrifoolspot04cspatch is being wrapped as a standalone CS in PR #122;
+    // once that merges, swap nullptr for gTrifoolspot04cspatch. Nulling the flyover here
+    // means the handler transitions on the 450-frame budget alone, which is the correct
+    // interim behaviour.
+    { SCENE_KOKIRI_FOREST, 0x0157,         nullptr,                               "spot04 -> spot20 (Lon Lon Ranch)"   },
+    { 0x63,                0x0130,         gTrifoolLonLonFlyover,                 "spot20 -> spot13 (Haunted Waste)"   },
+    { 0x5D,                0x0138,         gTrifoolHauntedWastelandFlyover,       "spot13 -> spot15 (Hyrule Castle)"   },
     // Last link: spot15 -> back to the Ending scene for StaffRollFinaleCS.
     // ENTR_SYOTES2_0 is the Triforce% Ending slot (see Ending.cpp); kept symbolic
     // because that symbol is already exercised by Ending.cpp.
-    { 0x5F,                ENTR_SYOTES2_0, "spot15 -> Ending"                   },
+    { 0x5F,                ENTR_SYOTES2_0, gTrifoolCastleFlyover,                 "spot15 -> Ending"                   },
 };
 
 static constexpr size_t kStaffRollChainCount = sizeof(kStaffRollChain) / sizeof(kStaffRollChain[0]);
@@ -117,6 +125,20 @@ static const StaffRollLink* FindCurrentLink() {
     return nullptr;
 }
 
+// On scene-enter under the chain CVar, point csCtx.segment at the flyover array for this
+// scene and raise the trigger so it plays immediately. Together with AdvanceStaffRollChain
+// below (which watches csCtx.frames and transitions to the next link), this is option (b)
+// from research/cutscene-port-status-2026-12-13.md §3: module-local arrays wired as
+// scene-enter cutscenes under the chain CVar, no scene-table patching.
+static void StartStaffRollFlyover() {
+    const StaffRollLink* link = FindCurrentLink();
+    if (link == nullptr || link->flyover == nullptr) {
+        return;
+    }
+    gPlayState->csCtx.segment = link->flyover;
+    gSaveContext.cutsceneTrigger = 1;
+}
+
 static void AdvanceStaffRollChain() {
     const StaffRollLink* link = FindCurrentLink();
     if (link == nullptr) {
@@ -133,6 +155,7 @@ static void AdvanceStaffRollChain() {
 }
 
 static void RegisterTrifoolStaffRollChain() {
+    COND_HOOK(OnSceneInit, CVAR_STAFF_ROLL_CHAIN_VALUE, [](int16_t) { StartStaffRollFlyover(); });
     COND_HOOK(OnPlayerUpdate, CVAR_STAFF_ROLL_CHAIN_VALUE, AdvanceStaffRollChain);
 }
 
