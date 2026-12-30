@@ -103,3 +103,6 @@ python3 "$ROOT/tools/pack_o2r.py" "$ROOT/build/TrifoolPercent.o2r" \
     "$STAGE/fountain-scene" "$STAGE/fountain-title" \
     "$STAGE/testroom-scene" "$STAGE/testroom-title" \
     ${ENDING_STAGE:+"$ENDING_STAGE"}
+
+# 7. Validate the archive. Catches empty resources and malformed headers that would crash SoH.
+python3 "$ROOT/tools/validate_o2r.py" "$ROOT/build/TrifoolPercent.o2r"
