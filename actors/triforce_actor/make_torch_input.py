@@ -64,7 +64,7 @@ class ObjectScan:
         self.vtx: dict[int, int] = {}  # offset -> vertex count
         self.textures: dict[int, dict] = {}
         self.limbs: list[tuple[str, int]] = []
-        self.limb_tables: list[tuple[str, int]] = []
+        self.limb_tables: list[tuple[str, int, int]] = []
 
     def u32(self, off: int) -> int:
         return struct.unpack_from(">I", self.data, off)[0]
@@ -130,7 +130,7 @@ class ObjectScan:
     def add_skeleton(self, off: int, flex: bool, name: str) -> None:
         limb_table = seg6(self.u32(off))
         count = self.data[off + 4]
-        self.limb_tables.append((f"{name}Limbs", limb_table))
+        self.limb_tables.append((f"{name}Limbs", limb_table, count))
         for i in range(count):
             limb = seg6(self.u32(limb_table + 4 * i))
             self.limbs.append((f"{name}Limb_{limb:06X}", limb))
@@ -150,8 +150,8 @@ def yaml_object(obj: dict, scan: ObjectScan, base: int) -> str:
 
     for name, off, skel_type in obj["skeletons"]:
         entry(name, ["type: OOT:SKELETON", f"offset: 0x{off:04X}", "limb_type: Standard", f"skel_type: {skel_type}"])
-    for name, off in scan.limb_tables:
-        entry(name, ["type: BLOB", f"offset: 0x{off:04X}", "size: 0"])
+    for name, off, count in scan.limb_tables:
+        entry(name, ["type: BLOB", f"offset: 0x{off:04X}", f"size: {4 * count}"])
     for name, off in scan.limbs:
         entry(name, ["type: OOT:LIMB", f"offset: 0x{off:04X}", "limb_type: Standard"])
     for name, off in obj["animations"]:
